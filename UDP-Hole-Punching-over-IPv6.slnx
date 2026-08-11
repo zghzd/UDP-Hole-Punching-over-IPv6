@@ -1,0 +1,7 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Project Path="uhp6/uhp6.vcxproj" Id="f1e6ec8c-e4b9-452e-8f9c-1ede86d4fb99" />
+</Solution>
