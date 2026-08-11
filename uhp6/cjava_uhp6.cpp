@@ -35,14 +35,42 @@ static bool ReadConfig(const std::string& configPath, int& outPort, int& outList
 }
 
 static bool LoadJVM(JavaVM** jvm, JNIEnv** env) {
-    std::string jvmDllPath = ".\\jre\\bin\\server\\jvm.dll";
-    HMODULE hJVM = LoadLibraryA(jvmDllPath.c_str());
-    if (!hJVM) {
-        hJVM = LoadLibraryA("jvm.dll");
-        if (!hJVM) {
-            std::cerr << "Failed to load jvm.dll" << std::endl;
-            return false;
+    HMODULE hJVM = nullptr;
+    const char* javaHome = std::getenv("JAVA_HOME");
+
+    hJVM = LoadLibraryA(".\\jvm.dll");
+    if (hJVM) {
+        std::cout << "Loaded jvm.dll from current directory" << std::endl;
+    }
+    else {
+        std::cout << "Not found in current directory" << std::endl;
+    }
+
+    if (!hJVM && javaHome) {
+        std::string path = std::string(javaHome) + "jvm.dll";
+        hJVM = LoadLibraryA(path.c_str());
+        if (hJVM) {
+            std::cout << "Loaded jvm.dll from " << path << std::endl;
         }
+        else {
+            std::cout << "Not found in " << path << std::endl;
+        }
+    }
+
+    if (!hJVM && javaHome) {
+        std::string path = std::string(javaHome) + "bin\\server\\jvm.dll";
+        hJVM = LoadLibraryA(path.c_str());
+        if (hJVM) {
+            std::cout << "Loaded jvm.dll from " << path << std::endl;
+        }
+        else {
+            std::cout << "Not found in " << path << std::endl;
+        }
+    }
+
+    if (!hJVM) {
+        std::cerr << "Failed to load jvm.dll from any search path" << std::endl;
+        return false;
     }
 
     typedef jint(JNICALL* CreateJavaVM_t)(JavaVM**, void**, JavaVMInitArgs*);
@@ -66,6 +94,8 @@ static bool LoadJVM(JavaVM** jvm, JNIEnv** env) {
         std::cerr << "JNI_CreateJavaVM failed with code " << ret << std::endl;
         return false;
     }
+
+    std::cout << "JVM created successfully!" << std::endl;
     return true;
 }
 
@@ -187,19 +217,24 @@ void CJavaUhp6::Shutdown() {
                 m_env->ExceptionClear();
             }
         }
+
+        if (m_env) {
+            if (m_obj) {
+                m_env->DeleteGlobalRef(m_obj);
+                m_obj = nullptr;
+            }
+            if (m_cls) {
+                m_env->DeleteGlobalRef(m_cls);
+                m_cls = nullptr;
+            }
+        }
+
         if (m_jvm) {
             m_jvm->DestroyJavaVM();
             m_jvm = nullptr;
             m_env = nullptr;
         }
-        if (m_obj) {
-            m_env->DeleteGlobalRef(m_obj);
-            m_obj = nullptr;
-        }
-        if (m_cls) {
-            m_env->DeleteGlobalRef(m_cls);
-            m_cls = nullptr;
-        }
+
         m_initialized = false;
     }
 }

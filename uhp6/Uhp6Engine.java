@@ -23,6 +23,9 @@ public class Uhp6Engine {
         this.localSocket = new DatagramSocket(listenPort, java.net.InetAddress.getLoopbackAddress());
         this.running = true;
         this.forwardingStarted = false;
+        remoteReceiverThread = new Thread(this::remoteReceiveLoop);
+        remoteReceiverThread.setDaemon(true);
+        remoteReceiverThread.start();
     }
 
     public boolean sendSignal(byte[] data) {
@@ -43,26 +46,22 @@ public class Uhp6Engine {
     }
 
     public synchronized void startForwarding() {
-        if (forwardingStarted) {
-            System.out.println("Forwarding already started, ignoring duplicate call.");
-            return;
-        }
-        if (!running) {
-            System.out.println("Engine is shutting down, cannot start forwarding.");
-            return;
-        }
-
-        forwardingStarted = true;
-        System.out.println("Forwarding started. Listening on 127.0.0.1:" + localSocket.getLocalPort());
-
-        remoteReceiverThread = new Thread(this::remoteReceiveLoop);
-        remoteReceiverThread.setDaemon(true);
-        remoteReceiverThread.start();
-
-        localReceiverThread = new Thread(this::localReceiveLoop);
-        localReceiverThread.setDaemon(true);
-        localReceiverThread.start();
+    if (forwardingStarted) {
+        System.out.println("Forwarding already started, ignoring duplicate call.");
+        return;
     }
+    if (!running) {
+        System.out.println("Engine is shutting down, cannot start forwarding.");
+        return;
+    }
+
+    forwardingStarted = true;
+    System.out.println("Forwarding started. Listening on 127.0.0.1:" + localSocket.getLocalPort());
+
+    localReceiverThread = new Thread(this::localReceiveLoop);
+    localReceiverThread.setDaemon(true);
+    localReceiverThread.start();
+}
 
     public void shutdown() {
         running = false;
